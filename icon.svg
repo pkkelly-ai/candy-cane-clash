@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFE7C2"/>
+      <stop offset="100%" stop-color="#FFB7C5"/>
+    </linearGradient>
+    <pattern id="stripes" width="44" height="44" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
+      <rect width="44" height="44" fill="#FFFFFF"/>
+      <rect width="22" height="44" fill="#E6263F"/>
+    </pattern>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="210" fill="#FFF8EE" stroke="#2A1116" stroke-width="18"/>
+  <path d="M 290 415 L 290 195 C 290 110 175 110 175 195" fill="none" stroke="#2A1116" stroke-width="84" stroke-linecap="round"/>
+  <path d="M 290 415 L 290 195 C 290 110 175 110 175 195" fill="none" stroke="url(#stripes)" stroke-width="64" stroke-linecap="round"/>
+  <path d="M 278 400 L 278 195 C 278 128 190 128 190 192" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="12" stroke-linecap="round"/>
+  <!-- Crown -->
+  <path d="M 185 116 L 172 64 L 214 90 L 236 52 L 258 90 L 298 64 L 285 116 Z" fill="#FFB703" stroke="#2A1116" stroke-width="10" stroke-linejoin="round"/>
+  <!-- Googly Eyes -->
+  <circle cx="268" cy="240" r="22" fill="#FFF" stroke="#2A1116" stroke-width="8"/>
+  <circle cx="312" cy="240" r="22" fill="#FFF" stroke="#2A1116" stroke-width="8"/>
+  <circle cx="274" cy="236" r="9" fill="#2A1116"/>
+  <circle cx="306" cy="246" r="9" fill="#2A1116"/>
+  <path d="M 272 280 Q 290 304 308 280" fill="none" stroke="#2A1116" stroke-width="9" stroke-linecap="round"/>
+</svg>

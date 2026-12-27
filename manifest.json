@@ -1,0 +1,18 @@
+{
+  "name": "Cane Royale: Dress & Duel",
+  "short_name": "Cane Royale",
+  "description": "Dress up a ridiculous candy cane and beat them at four hilarious mini-games.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FFF5E4",
+  "theme_color": "#D91E36",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Cane Royale — Dress Up &amp; Duel Your Candy Cane!</title>
+  <meta name="description" content="Dress up a ridiculous candy cane with wild hats, outfits, and props, then battle them in four hilarious mini-games!" />
+  <meta name="theme-color" content="#D91E36" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Cane Royale" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- TOP BAR -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">🍬</span>
+        <div class="brand-copy">
+          <h1>Cane Royale</h1>
+        </div>
+      </div>
+
+      <div class="score-pill" id="global-scoreboard" aria-live="polite" title="Overall Match Score">
+        <span class="score-side score-you">YOU <strong id="score-you">0</strong></span>
+        <span class="score-vs">VS</span>
+        <span class="score-side score-cane"><span id="score-cane-label">CANE</span> <strong id="score-cane">0</strong></span>
+      </div>
+
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="btn-sound" aria-label="Toggle sound effects" aria-pressed="true" title="Sound On">
+          <span id="sound-icon" aria-hidden="true">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-stage">
+      <!-- VIEW 1: DRESS-UP STUDIO -->
+      <section class="view view-studio is-active" id="view-studio" aria-label="Candy Cane Dress-Up Studio">
+        <div class="studio-layout">
+          <!-- STAGE PANEL -->
+          <div class="stage-card">
+            <div class="stage-header">
+              <div class="name-row">
+                <input
+                  type="text"
+                  id="cane-name-input"
+                  class="cane-name-input"
+                  maxlength="24"
+                  aria-label="Candy Cane Name"
+                  placeholder="Name your cane..."
+                />
+                <button type="button" class="mini-btn" id="btn-random-name" aria-label="Random funny name" title="Random funny name">
+                  🎲
+                </button>
+              </div>
+              <div class="stage-tools">
+                <button type="button" class="mini-btn btn-chaos" id="btn-chaos" title="Randomize everything!">
+                  ✨ Chaos
+                </button>
+                <button type="button" class="mini-btn btn-card" id="btn-snap-card" title="Create collectible Cane Card">
+                  📸 Card
+                </button>
+              </div>
+            </div>
+
+            <!-- Interactive Candy Cane Stage -->
+            <div class="cane-arena" id="studio-stage">
+              <div class="spotlight" aria-hidden="true"></div>
+              <div class="speech-bubble" id="cane-speech" aria-live="polite">
+                Tap me! Dress me up! Then try to beat me!
+              </div>
+              <button type="button" class="cane-stage-btn" id="cane-poke-target" aria-label="Poke your candy cane">
+                <div class="cane-wrap" id="studio-cane-mount"></div>
+              </button>
+              <div class="stage-pedestal" aria-hidden="true"></div>
+              <div class="trick-bar" aria-label="Candy cane tricks">
+                <button type="button" class="trick-btn" data-trick="flip">🤸 Flip</button>
+                <button type="button" class="trick-btn" data-trick="dance">🕺 Boogie</button>
+                <button type="button" class="trick-btn" data-trick="flex">💪 Flex</button>
+                <button type="button" class="trick-btn" data-trick="tickle">🤣 Tickle</button>
+              </div>
+            </div>
+
+            <!-- Saved Wardrobe Slots + Quick Play CTA -->
+            <div class="stage-footer">
+              <div class="slot-bar" aria-label="Saved Candy Cane outfits">
+                <span class="slot-label">Squad:</span>
+                <div class="slot-buttons" id="wardrobe-slots"></div>
+              </div>
+              <button type="button" class="cta-duel-btn" id="btn-go-play">
+                <span>⚔️ Duel <span id="cta-cane-name">Sir Mint</span>!</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- WARDROBE PICKER PANEL -->
+          <div class="wardrobe-card">
+            <nav class="cat-tabs" id="category-tabs" role="tablist" aria-label="Dress-up categories"></nav>
+            <div class="item-grid" id="item-grid" role="tabpanel"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: ARCADE / MINI-GAMES HUB -->
+      <section class="view view-arcade" id="view-arcade" aria-label="Play Games Against Your Candy Cane" hidden>
+        <div class="arcade-layout">
+          <!-- Opponent Banner -->
+          <div class="rival-banner">
+            <div class="rival-avatar" id="arcade-cane-mount" aria-hidden="true"></div>
+            <div class="rival-info">
+              <div class="rival-eyebrow">TODAY'S CHALLENGER</div>
+              <h2 id="arcade-rival-name">Sir Minty-Hooks</h2>
+              <p class="rival-taunt" id="arcade-rival-taunt">"Pick any game, human. My stripes are undefeated."</p>
+              <div class="difficulty-bar" role="group" aria-label="Difficulty level">
+                <span class="diff-label">Difficulty:</span>
+                <button type="button" class="diff-btn" data-diff="kid">🧸 Kid</button>
+                <button type="button" class="diff-btn is-selected" data-diff="normal">🍬 Normal</button>
+                <button type="button" class="diff-btn" data-diff="turbo">🌶️ Spicy</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Games Grid -->
+          <div class="games-grid">
+            <article class="game-card card-ttt">
+              <div class="game-card-top">
+                <span class="game-emoji" aria-hidden="true">❌⭕</span>
+                <span class="game-badge" id="badge-ttt">Wins: 0</span>
+              </div>
+              <h3>Candy-Tac-Toe!</h3>
+              <p>Classic Tic-Tac-Toe against your scheming candy cane! Watch them plot, trash-talk, and try to trap you.</p>
+              <button type="button" class="play-game-btn" data-game="ttt">Play Tic-Tac-Toe</button>
+            </article>
+
+            <article class="game-card card-slap">
+              <div class="game-card-top">
+                <span class="game-emoji" aria-hidden="true">⚡</span>
+                <span class="game-badge" id="badge-slap">Best: --</span>
+              </div>
+              <h3>Cane Slap!</h3>
+              <p>Wild-West reaction duel! Wait for the bell, ignore your cane's cheeky fakeouts, and BONK first.</p>
+              <button type="button" class="play-game-btn" data-game="slap">Play Showdown</button>
+            </article>
+
+            <article class="game-card card-snow">
+              <div class="game-card-top">
+                <span class="game-emoji" aria-hidden="true">❄️</span>
+                <span class="game-badge" id="badge-snowball">Wins: 0</span>
+              </div>
+              <h3>Snowball Showdown!</h3>
+              <p>Slide, dodge flying gumdrops, hide behind gingerbread shields, and blast your cane off the roof!</p>
+              <button type="button" class="play-game-btn" data-game="snowball">Start Brawl</button>
+            </article>
+
+            <article class="game-card card-dance">
+              <div class="game-card-top">
+                <span class="game-emoji" aria-hidden="true">🕺</span>
+                <span class="game-badge" id="badge-dance">Best: Rnd 0</span>
+              </div>
+              <h3>Copy-Cane Dance!</h3>
+              <p>Your cane busts out goofy musical moves. Match the exact rhythm before your brain melts!</p>
+              <button type="button" class="play-game-btn" data-game="dance">Hit the Floor</button>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: ACTIVE GAME ARENA -->
+      <section class="view view-game" id="view-game" aria-label="Active Mini-Game" hidden>
+        <div class="game-chrome">
+          <button type="button" class="back-btn" id="btn-exit-game">← Games</button>
+          <h2 class="active-game-title" id="active-game-title">Mini-Game</h2>
+          <div class="game-meta" id="active-game-meta"></div>
+        </div>
+        <div class="game-mount" id="game-mount"></div>
+      </section>
+    </main>
+
+    <!-- BOTTOM TAB BAR (Mobile-first thumb navigation) -->
+    <nav class="bottom-nav" id="bottom-nav" aria-label="Main navigation">
+      <button type="button" class="nav-tab is-active" data-view="studio" id="nav-studio">
+        <span class="nav-ico" aria-hidden="true">🎨</span>
+        <span class="nav-txt">Dress Up</span>
+      </button>
+      <button type="button" class="nav-tab" data-view="arcade" id="nav-arcade">
+        <span class="nav-ico" aria-hidden="true">🎮</span>
+        <span class="nav-txt">Play Games</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- COLLECTIBLE TRADING CARD MODAL -->
+  <dialog id="card-dialog" class="card-dialog" aria-labelledby="card-dialog-title">
+    <div class="card-dialog-inner">
+      <div class="card-dialog-head">
+        <h2 id="card-dialog-title">Official Cane Card</h2>
+        <button type="button" class="icon-btn" id="btn-close-card" aria-label="Close card dialog">✕</button>
+      </div>
+      <div class="trading-card-preview">
+        <canvas id="trading-card-canvas" width="720" height="980"></canvas>
+      </div>
+      <div class="card-dialog-actions">
+        <button type="button" class="play-game-btn" id="btn-download-card">⬇️ Save Card Image</button>
+        <button type="button" class="mini-btn" id="btn-share-card" hidden>📤 Share</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
