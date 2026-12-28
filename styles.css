@@ -95,6 +95,13 @@
     min-block-size: var(--target-size);
     min-inline-size: var(--target-size);
   }
+
+  button:focus-visible,
+  input:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 3px solid var(--sky);
+    outline-offset: 2px;
+  }
 }
 
 @layer layout {
@@ -137,8 +144,14 @@
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
     padding: 10px max(10px, env(safe-area-inset-right, 0px)) 14px max(10px, env(safe-area-inset-left, 0px));
+  }
+
+  .app-shell:has(.bottom-nav[hidden]) .main-stage,
+  .app-shell.in-game .main-stage {
+    padding-bottom: max(14px, env(safe-area-inset-bottom, 0px));
   }
 
   .view {
@@ -241,6 +254,33 @@
     max-width: 66px;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+  }
+
+  .streak-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 36px;
+    padding: 4px 9px;
+    border: var(--border-w) solid var(--ink);
+    border-radius: 12px;
+    background: linear-gradient(135deg, #ffb703 0%, #ff6b00 100%);
+    color: #fff;
+    text-shadow: 0 1.5px 0 rgba(42, 17, 22, 0.55);
+    box-shadow: var(--shadow-hard-sm);
+    font-family: var(--font-display);
+    font-size: 0.85rem;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
   }
 
   .icon-btn {
@@ -406,6 +446,195 @@
     background:
       radial-gradient(circle at 50% 44%, #ffffff 0%, #fff4e0 54%, #ffdcb5 100%);
     overflow: hidden;
+    transition: background 0.3s ease;
+  }
+
+  /* Reactive Stage Worlds */
+  .cane-arena[data-stage="candyshop"] {
+    background:
+      radial-gradient(circle at 50% 44%, #ffffff 0%, #fff3de 52%, #ffd6a5 100%);
+  }
+
+  .cane-arena[data-stage="space"] {
+    background:
+      radial-gradient(2px 2px at 14% 20%, #fff, transparent 70%),
+      radial-gradient(2.5px 2.5px at 84% 16%, #ffe680, transparent 70%),
+      radial-gradient(2px 2px at 24% 72%, #80edff, transparent 70%),
+      radial-gradient(2px 2px at 78% 66%, #fff, transparent 70%),
+      radial-gradient(1.5px 1.5px at 62% 28%, #ff99c8, transparent 70%),
+      radial-gradient(1.5px 1.5px at 38% 18%, #fff, transparent 70%),
+      radial-gradient(2px 2px at 90% 44%, #9bf6ff, transparent 70%),
+      radial-gradient(1.5px 1.5px at 10% 48%, #ffd6a5, transparent 70%),
+      radial-gradient(circle at 50% 46%, rgba(123, 77, 255, 0.42) 0%, rgba(28, 16, 72, 0.88) 54%, #09061f 100%);
+  }
+
+  .cane-arena[data-stage="space"] .spotlight {
+    opacity: 0.24;
+  }
+
+  .cane-arena[data-stage="disco"] {
+    background:
+      radial-gradient(circle at 50% 38%, rgba(255, 77, 141, 0.55) 0%, rgba(76, 18, 128, 0.86) 48%, #16082e 100%);
+  }
+
+  .cane-arena[data-stage="disco"]::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 36%;
+    background:
+      linear-gradient(180deg, transparent 0%, rgba(22, 8, 46, 0.25) 25%, rgba(255, 77, 141, 0.35) 100%),
+      repeating-conic-gradient(
+        rgba(72, 229, 194, 0.32) 0% 25%,
+        rgba(255, 77, 141, 0.32) 0% 50%
+      ) 0 0 / 32px 32px;
+    mask-image: linear-gradient(180deg, transparent 0%, #000 55%);
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 55%);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .cane-arena[data-stage="disco"] .spotlight {
+    background: conic-gradient(
+      from 0deg at 50% 50%,
+      rgba(72, 229, 194, 0.32) 0deg 22deg,
+      transparent 22deg 45deg,
+      rgba(255, 77, 141, 0.34) 45deg 67deg,
+      transparent 67deg 90deg,
+      rgba(255, 225, 53, 0.3) 90deg 112deg,
+      transparent 112deg 135deg,
+      rgba(72, 229, 194, 0.32) 135deg 157deg,
+      transparent 157deg 180deg,
+      rgba(255, 77, 141, 0.34) 180deg 202deg,
+      transparent 202deg 225deg,
+      rgba(255, 225, 53, 0.3) 225deg 247deg,
+      transparent 247deg 270deg,
+      rgba(72, 229, 194, 0.32) 270deg 292deg,
+      transparent 292deg 315deg,
+      rgba(255, 77, 141, 0.34) 315deg 337deg,
+      transparent 337deg 360deg
+    );
+    animation: spin-rays 14s linear infinite, disco-pulse 2.2s ease-in-out infinite alternate;
+  }
+
+  @keyframes disco-pulse {
+    from { opacity: 0.55; }
+    to { opacity: 0.95; }
+  }
+
+  .cane-arena[data-stage="rooftop"] {
+    background:
+      radial-gradient(2.5px 2.5px at 18% 22%, #fff, transparent 70%),
+      radial-gradient(2px 2px at 78% 18%, #fff, transparent 70%),
+      radial-gradient(3px 3px at 32% 40%, rgba(255, 255, 255, 0.9), transparent 70%),
+      radial-gradient(2.5px 2.5px at 86% 42%, rgba(255, 255, 255, 0.85), transparent 70%),
+      radial-gradient(2px 2px at 12% 56%, rgba(255, 255, 255, 0.85), transparent 70%),
+      radial-gradient(3px 3px at 66% 30%, rgba(255, 255, 255, 0.9), transparent 70%),
+      radial-gradient(ellipse 90% 34% at 50% 102%, #f0f9ff 0%, #dbeafe 48%, transparent 62%),
+      linear-gradient(180deg, #0d2144 0%, #1d447a 52%, #4a83b8 84%, #cde8ff 100%);
+  }
+
+  .cane-arena[data-stage="rooftop"] .spotlight {
+    opacity: 0.25;
+  }
+
+  .cane-arena[data-stage="volcano"] {
+    background:
+      radial-gradient(3px 3px at 22% 66%, #ffd166, transparent 70%),
+      radial-gradient(2.5px 2.5px at 76% 58%, #ff9f1c, transparent 70%),
+      radial-gradient(2px 2px at 42% 30%, #ffe680, transparent 70%),
+      radial-gradient(2.5px 2.5px at 86% 34%, #ff6b35, transparent 70%),
+      radial-gradient(ellipse 85% 45% at 50% 104%, #ffba08 0%, #f48c06 30%, #d00000 58%, transparent 78%),
+      linear-gradient(180deg, #24070d 0%, #5c1018 52%, #9d0208 100%);
+  }
+
+  .cane-arena[data-stage="volcano"] .spotlight {
+    background: conic-gradient(
+      from 0deg at 50% 56%,
+      rgba(255, 195, 0, 0.26) 0deg 20deg,
+      transparent 20deg 45deg,
+      rgba(255, 110, 20, 0.24) 45deg 65deg,
+      transparent 65deg 90deg,
+      rgba(255, 195, 0, 0.26) 90deg 110deg,
+      transparent 110deg 135deg,
+      rgba(255, 110, 20, 0.24) 135deg 155deg,
+      transparent 155deg 180deg,
+      rgba(255, 195, 0, 0.26) 180deg 200deg,
+      transparent 200deg 225deg,
+      rgba(255, 110, 20, 0.24) 225deg 245deg,
+      transparent 245deg 270deg,
+      rgba(255, 195, 0, 0.26) 270deg 290deg,
+      transparent 290deg 315deg,
+      rgba(255, 110, 20, 0.24) 315deg 335deg,
+      transparent 335deg 360deg
+    );
+  }
+
+  .cane-arena[data-stage="palace"] {
+    background:
+      radial-gradient(circle at 50% 42%, rgba(255, 214, 102, 0.48) 0%, rgba(123, 44, 191, 0.72) 48%, #260a40 100%),
+      repeating-linear-gradient(
+        90deg,
+        rgba(255, 214, 102, 0.08) 0 18px,
+        transparent 18px 36px
+      );
+  }
+
+  .cane-arena[data-stage="palace"] .spotlight {
+    background: conic-gradient(
+      from 0deg at 50% 50%,
+      rgba(255, 215, 90, 0.34) 0deg 18deg,
+      transparent 18deg 45deg,
+      rgba(255, 215, 90, 0.34) 45deg 63deg,
+      transparent 63deg 90deg,
+      rgba(255, 215, 90, 0.34) 90deg 108deg,
+      transparent 108deg 135deg,
+      rgba(255, 215, 90, 0.34) 135deg 153deg,
+      transparent 153deg 180deg,
+      rgba(255, 215, 90, 0.34) 180deg 198deg,
+      transparent 198deg 225deg,
+      rgba(255, 215, 90, 0.34) 225deg 243deg,
+      transparent 243deg 270deg,
+      rgba(255, 215, 90, 0.34) 270deg 288deg,
+      transparent 288deg 315deg,
+      rgba(255, 215, 90, 0.34) 315deg 333deg,
+      transparent 333deg 360deg
+    );
+  }
+
+  .cane-arena[data-stage="space"] .cane-wrap svg,
+  .cane-arena[data-stage="disco"] .cane-wrap svg,
+  .cane-arena[data-stage="volcano"] .cane-wrap svg,
+  .cane-arena[data-stage="palace"] .cane-wrap svg {
+    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.42));
+  }
+
+  .combo-pill {
+    position: relative;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    max-width: 100%;
+    padding: 4px 12px;
+    border: 2.5px solid var(--ink);
+    border-radius: 999px;
+    background: linear-gradient(135deg, #ffe135 0%, #ffb703 55%, #ff8fab 100%);
+    color: var(--ink);
+    box-shadow: 0 3px 0 var(--ink);
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  .combo-pill.pop {
+    animation: bubble-pop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .spotlight {
@@ -564,16 +793,17 @@
   }
 
   .trick-btn {
-    min-block-size: 36px;
-    min-inline-size: 36px;
-    padding: 5px 10px;
+    min-block-size: 42px;
+    min-inline-size: 42px;
+    padding: 6px 10px;
     border: 2.5px solid var(--ink);
     border-radius: 11px;
-    background: rgba(255, 255, 255, 0.92);
+    background: rgba(255, 255, 255, 0.94);
     box-shadow: 0 2.5px 0 var(--ink);
     font-family: var(--font-display);
     font-size: 0.82rem;
     font-weight: 700;
+    white-space: nowrap;
     transition: transform 0.1s ease;
   }
 
@@ -605,49 +835,83 @@
     60% { transform: scale(1.12, 1.14) translateY(-10px); }
   }
 
-  /* Living SVG sub-animations */
-  .cane-svg .arm-left {
+  /* Living SVG sub-animations (only when .is-animated is present) */
+  .cane-svg.is-animated .arm-left {
     transform-origin: 122px 186px;
     animation: arm-swing-l 2.2s ease-in-out infinite;
   }
 
-  .cane-svg .arm-right {
+  .cane-svg.is-animated .arm-right {
     transform-origin: 168px 186px;
     animation: arm-swing-r 2.2s ease-in-out infinite;
   }
 
-  .cane-svg .foot-left {
+  .cane-svg.is-animated .foot-left {
     transform-origin: 132px 282px;
     animation: foot-tap-l 1.6s ease-in-out infinite;
   }
 
-  .cane-svg .foot-right {
+  .cane-svg.is-animated .foot-right {
     transform-origin: 162px 282px;
     animation: foot-tap-r 1.6s ease-in-out infinite;
   }
 
-  .cane-svg .eye-blink {
+  .cane-svg.is-animated .eye-blink {
     transform-origin: 145px 142px;
     animation: cane-blink 4.2s infinite;
   }
 
-  .cane-svg .propeller-spin {
-    transform-origin: 112px 26px;
+  .cane-svg.is-animated .propeller-spin {
+    transform-origin: 107px 26px;
     animation: prop-spin 0.45s linear infinite;
   }
 
-  .cane-svg .cape-flutter {
+  .cane-svg.is-animated .cape-flutter {
     transform-origin: 145px 175px;
     animation: cape-wave 1.8s ease-in-out infinite;
   }
 
-  .cane-svg .jet-flame {
-    transform-origin: 175px 245px;
+  .cane-svg.is-animated .jet-flame {
+    transform-origin: 178px 244px;
     animation: flame-flicker 0.18s ease-in-out infinite alternate;
   }
 
-  .cane-svg .sparkle-twinkle {
+  .cane-svg.is-animated .boot-flame-l {
+    transform-origin: 126px 298px;
+    animation: flame-flicker 0.18s ease-in-out infinite alternate;
+  }
+
+  .cane-svg.is-animated .boot-flame-r {
+    transform-origin: 170px 298px;
+    animation: flame-flicker 0.18s ease-in-out infinite alternate;
+  }
+
+  .cane-svg.is-animated .sparkle-twinkle {
     animation: twinkle 1.2s ease-in-out infinite alternate;
+  }
+
+  .cane-svg.is-animated .hypno-spin-l {
+    transform-origin: 134px 142px;
+    animation: hypno-spin 2.1s linear infinite;
+  }
+
+  .cane-svg.is-animated .hypno-spin-r {
+    transform-origin: 162px 142px;
+    animation: hypno-spin 2.1s linear infinite reverse;
+  }
+
+  .cane-svg.is-animated .laser-scan {
+    animation: laser-scan 1.5s ease-in-out infinite alternate;
+  }
+
+  .cane-svg.is-animated .heart-pulse {
+    transform-origin: 148px 141px;
+    animation: heart-pulse 1.05s ease-in-out infinite;
+  }
+
+  .cane-svg.is-animated .duck-bob {
+    transform-origin: 112px 56px;
+    animation: duck-bob 1.8s ease-in-out infinite;
   }
 
   @keyframes arm-swing-l {
@@ -694,6 +958,27 @@
   @keyframes twinkle {
     from { opacity: 0.45; transform: scale(0.85); }
     to { opacity: 1; transform: scale(1.15); }
+  }
+
+  @keyframes hypno-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes laser-scan {
+    from { transform: translateX(-16px); }
+    to { transform: translateX(16px); }
+  }
+
+  @keyframes heart-pulse {
+    0%, 100% { transform: scale(1); }
+    30% { transform: scale(1.14); }
+    60% { transform: scale(0.96); }
+  }
+
+  @keyframes duck-bob {
+    0%, 100% { transform: translateY(0) rotate(-3deg); }
+    50% { transform: translateY(-4px) rotate(4deg); }
   }
 
   .float-pop {
@@ -744,17 +1029,17 @@
   }
 
   .slot-btn {
-    width: 38px;
-    height: 38px;
-    min-inline-size: 38px;
-    min-block-size: 38px;
+    width: 42px;
+    height: 42px;
+    min-inline-size: 42px;
+    min-block-size: 42px;
     border: var(--border-w) solid var(--ink);
     border-radius: 11px;
     background: #fff;
     box-shadow: 0 2px 0 var(--ink);
     font-family: var(--font-display);
     font-weight: 700;
-    font-size: 0.9rem;
+    font-size: 0.92rem;
     display: grid;
     place-items: center;
   }
@@ -797,6 +1082,13 @@
 
   .cat-tabs::-webkit-scrollbar {
     display: none;
+  }
+
+  @media (min-width: 860px) {
+    .cat-tabs {
+      flex-wrap: wrap;
+      overflow-x: visible;
+    }
   }
 
   .cat-tab {
@@ -885,6 +1177,165 @@
     font-size: 0.82rem;
     font-weight: 600;
     line-height: 1.15;
+  }
+
+  /* Compact mobile studio ergonomics (390x844 iPhone: full stage + wardrobe row above fold) */
+  @media (max-width: 639px) {
+    .main-stage {
+      padding-top: 8px;
+      padding-bottom: 10px;
+    }
+
+    .studio-layout {
+      gap: 8px;
+    }
+
+    .stage-header {
+      flex-wrap: nowrap;
+      padding: 6px 8px;
+      gap: 6px;
+    }
+
+    .name-row {
+      flex: 1 1 auto;
+      gap: 4px;
+    }
+
+    .cane-name-input {
+      min-height: 42px;
+      padding: 4px 9px;
+      font-size: 0.95rem;
+    }
+
+    .stage-tools {
+      gap: 4px;
+      flex: 0 0 auto;
+    }
+
+    .stage-header .mini-btn {
+      padding: 5px 8px;
+      font-size: 0.82rem;
+      min-block-size: 42px;
+      min-inline-size: 42px;
+    }
+
+    .cane-arena {
+      min-height: 214px;
+      padding: 6px 8px 8px;
+      gap: 4px;
+    }
+
+    .speech-bubble {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      border-radius: 13px;
+    }
+
+    .speech-bubble::after {
+      bottom: -7px;
+      width: 11px;
+      height: 11px;
+    }
+
+    .cane-stage-btn {
+      width: clamp(128px, 36vw, 175px);
+      height: clamp(128px, 19dvh, 172px);
+    }
+
+    .combo-pill {
+      padding: 3px 10px;
+      font-size: 0.72rem;
+    }
+
+    .trick-bar {
+      flex-wrap: nowrap;
+      gap: 5px;
+    }
+
+    .trick-btn {
+      flex: 1 1 0;
+      min-block-size: 42px;
+      min-inline-size: 42px;
+      padding: 4px 5px;
+      font-size: 0.76rem;
+    }
+
+    .stage-footer {
+      flex-wrap: nowrap;
+      padding: 6px 8px;
+      gap: 6px;
+    }
+
+    .slot-label {
+      display: none;
+    }
+
+    .slot-buttons {
+      gap: 4px;
+    }
+
+    .slot-btn {
+      width: 42px;
+      height: 42px;
+      min-inline-size: 42px;
+      min-block-size: 42px;
+    }
+
+    .cta-duel-btn {
+      flex: 1 1 auto;
+      padding: 8px 10px;
+      min-block-size: 42px;
+      font-size: 0.92rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cat-tabs {
+      padding: 6px 8px;
+      gap: 5px;
+    }
+
+    .cat-tab {
+      padding: 6px 10px;
+      font-size: 0.84rem;
+      min-block-size: 42px;
+    }
+
+    .item-grid {
+      gap: 6px;
+      padding: 8px;
+      max-height: 290px;
+    }
+
+    .item-btn {
+      padding: 7px 4px;
+      gap: 3px;
+    }
+
+    .item-swatch {
+      width: 36px;
+      height: 36px;
+      font-size: 1.3rem;
+    }
+
+    .item-name {
+      font-size: 0.76rem;
+    }
+
+    .brand-copy h1 {
+      font-size: 0.95rem;
+    }
+
+    .score-pill {
+      padding: 3px 6px;
+      font-size: 0.7rem;
+    }
+
+    .streak-pill {
+      padding: 3px 7px;
+      font-size: 0.78rem;
+    }
   }
 
   /* ARCADE HUB */
@@ -1311,6 +1762,46 @@
     text-align: center;
   }
 
+  .dance-pips {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    min-height: 18px;
+  }
+
+  .dance-pip,
+  .dance-pips .pip {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2.5px solid rgba(255, 255, 255, 0.85);
+    background: rgba(255, 255, 255, 0.16);
+    transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+  }
+
+  .dance-pip.is-done,
+  .dance-pip.done,
+  .dance-pips .pip.is-done,
+  .dance-pips .pip.done {
+    background: var(--mint);
+    border-color: #fff;
+    transform: scale(1.08);
+  }
+
+  .dance-pip.is-current,
+  .dance-pip.is-active,
+  .dance-pip.active,
+  .dance-pips .pip.is-current,
+  .dance-pips .pip.is-active,
+  .dance-pips .pip.active {
+    background: var(--gold);
+    border-color: #fff;
+    transform: scale(1.24);
+    box-shadow: 0 0 10px rgba(255, 209, 59, 0.85);
+  }
+
   .dance-stage {
     flex: 1 1 auto;
     display: grid;
@@ -1507,6 +1998,7 @@
     position: absolute;
     inset: 0;
     background: rgba(42, 17, 22, 0.72);
+    -webkit-backdrop-filter: blur(4px);
     backdrop-filter: blur(4px);
     display: grid;
     place-items: center;
@@ -1560,12 +2052,17 @@
     background: var(--paper);
     box-shadow: 0 10px 0 var(--ink);
     max-width: min(94vw, 440px);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
     width: 100%;
     color: var(--ink);
   }
 
   .card-dialog::backdrop {
     background: rgba(42, 17, 22, 0.65);
+    -webkit-backdrop-filter: blur(4px);
     backdrop-filter: blur(4px);
   }
 
@@ -1615,7 +2112,14 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .spotlight, .cane-wrap, .slap-tap-pad.go-now {
+    .spotlight,
+    .cane-wrap,
+    .cane-svg,
+    .cane-svg *,
+    .slap-tap-pad.go-now,
+    .combo-pill,
+    .speech-bubble.pop,
+    .float-pop {
       animation: none !important;
     }
   }

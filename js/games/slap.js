@@ -1,11 +1,26 @@
 import { renderCaneSVG } from '../cane-svg.js';
 import { sfx } from '../sound.js';
 
-export function mountSlapGame({ mount, cane, difficulty, setMeta, onResult, onExit }) {
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[c]));
+}
+
+function getSpeedRank(ms) {
+  if (ms < 220) return '⚡ SUGAR NINJA';
+  if (ms < 320) return '🔥 MINTY QUICK';
+  if (ms < 450) return '🍬 SOLID BONK';
+  return '🐢 SLEEPY ELF';
+}
+
+export function mountSlapGame(opts) {
+  const { mount, cane, difficulty, setMeta, onResult, onExit } = opts;
   const TARGET_WINS = 3;
   let youScore = 0;
   let caneScore = 0;
   let bestMs = Infinity;
+  let priorBestMs = typeof opts.bestMs === 'number' && opts.bestMs > 0 ? opts.bestMs : Infinity;
   let phase = 'idle'; // idle | wait | go | roundOver | matchOver
   let goTimestamp = 0;
   let timers = [];
@@ -16,12 +31,14 @@ export function mountSlapGame({ mount, cane, difficulty, setMeta, onResult, onEx
     turbo: [255, 360],
   }[difficulty] || [390, 560];
 
+  const shortName = cane.name.split(' ')[0] || 'Cane';
+
   mount.innerHTML = `
     <div class="arena-box slap-arena" id="slap-arena">
       <div class="slap-score-row">
         <div>YOU <div class="slap-pips" id="pips-you"></div></div>
         <div id="slap-ms">First to 3!</div>
-        <div>${cane.name.split(' ')[0]} <div class="slap-pips" id="pips-cane"></div></div>
+        <div>${esc(shortName)} <div class="slap-pips" id="pips-cane"></div></div>
       </div>
 
       <div class="slap-banner" id="slap-banner">GET READY...</div>
@@ -31,7 +48,7 @@ export function mountSlapGame({ mount, cane, difficulty, setMeta, onResult, onEx
       </div>
 
       <button type="button" class="slap-tap-pad" id="slap-pad">
-        TAP TO START DUEL!
+        TAP OR PRESS SPACE TO START!
       </button>
     </div>
   `;
@@ -78,7 +95,15 @@ export function mountSlapGame({ mount, cane, difficulty, setMeta, onResult, onEx
     const fakeout = Math.random() < (difficulty === 'kid' ? 0.15 : 0.42);
     const delay = 1400 + Math.random() * 2100;
 
+    // Schedule tension countdown ticks during the wait phase
+    for (let t = 450; t < delay - 240; t += 480) {
+      later(() => {
+        if (phase === 'wait') sfx.tick();
+      }, t);
+    }
+
     if (fakeout) {
+      const fakeoutAt = 450 + Math.random() * Math.max(200, delay - 1050);
       later(() => {
         if (phase !== 'wait') return;
         sfx.giggle();
@@ -88,7 +113,7 @@ export function mountSlapGame({ mount, cane, difficulty, setMeta, onResult, onEx
           caneEl.classList.remove('lunge');
           if (phase === 'wait') banner.textContent = 'STILL WAITING...';
         }, 420);
-      }, Math.min(delay - 650, 950));
+      }, fakeoutAt);
     }
 
     later(() => {
@@ -113,7 +138,7 @@ export function mountSlapGame({ mount, cane, difficulty, setMeta, onResult, onEx
         pad.classList.remove('go-now');
         caneEl.classList.add('lunge');
         drawCane('celebrate');
-        banner.textContent = `${cane.name.split(' ')[0]} BONKED YOU!`;
+        banner.textContent = `${shortName} BONKED YOU!`;
         msEl.textContent = `Cane: ${Math.round(caneReact)}ms`;
         drawPips();
         checkMatchOrNext();
@@ -154,7 +179,7 @@ export function mountSlapGame({ mount, cane, difficulty, setMeta, onResult, onEx
       caneEl.classList.add('bonked');
       drawCane('dizzy');
       banner.textContent = `POW!! ${elapsed}ms!`;
-      msEl.textContent = `Fastest: ${bestMs}ms`;
+      msEl.textContent = `${getSpeedRank(elapsed)} • Best: ${bestMs}ms`;
       drawPips();
       checkMatchOrNext();
     }
@@ -164,26 +189,38 @@ export function mountSlapGame({ mount, cane, difficulty, setMeta, onResult, onEx
     if (youScore >= TARGET_WINS || caneScore >= TARGET_WINS) {
       phase = 'matchOver';
       const won = youScore >= TARGET_WINS;
+      const hasBest = Number.isFinite(bestMs);
+      const isNewBest = hasBest && bestMs < priorBestMs;
+      if (isNewBest) priorBestMs = bestMs;
+
       if (won) sfx.winFanfare();
       else sfx.loseTrombone();
 
       onResult({
         game: 'slap',
         outcome: won ? 'win' : 'lose',
-        bestMs: Number.isFinite(bestMs) ? bestMs : null,
+        bestMs: hasBest ? bestMs : null,
       });
+
+      const safeName = esc(cane.name);
+      const rankBadge = hasBest
+        ? `<div class="slap-rank-badge" style="font-family:var(--font-display);font-weight:700;font-size:1rem;">${getSpeedRank(bestMs)} (${bestMs}ms)${isNewBest ? ' • ✨ NEW BEST!' : ''}</div>`
+        : '';
 
       later(() => {
         const overlay = document.createElement('div');
         overlay.className = 'game-overlay';
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
         overlay.innerHTML = `
           <div class="result-box">
             <div class="result-emoji">${won ? '⚡🏆' : '😵🍬'}</div>
-            <h3>${won ? 'LIGHTNING FINGERS!' : `${cane.name} GOT YOU!`}</h3>
+            <h3>${won ? 'LIGHTNING FINGERS!' : `${safeName} GOT YOU!`}</h3>
+            ${rankBadge}
             <p class="result-quote">${
               won
-                ? `"OW! My stripes are seeing stars! (${Number.isFinite(bestMs) ? bestMs + 'ms fastest!' : ''})"`
-                : `"Too slow, butterfingers! Nobody out-bonks ${cane.name}!"`
+                ? `"OW! My stripes are seeing stars!${hasBest ? ` (${bestMs}ms fastest!)` : ''}"`
+                : `"Too slow, butterfingers! Nobody out-bonks ${safeName}!"`
             }</p>
             <div class="result-actions">
               <button type="button" class="play-game-btn" id="slap-again">Rematch</button>
@@ -196,6 +233,8 @@ export function mountSlapGame({ mount, cane, difficulty, setMeta, onResult, onEx
           overlay.remove();
           youScore = 0;
           caneScore = 0;
+          bestMs = Infinity;
+          msEl.textContent = 'First to 3!';
           drawPips();
           startRound();
         });
@@ -208,12 +247,28 @@ export function mountSlapGame({ mount, cane, difficulty, setMeta, onResult, onEx
   }
 
   pad.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
+    if (e.pointerType === 'touch') e.preventDefault();
     handleTap();
   });
+
+  const onKeyDown = (e) => {
+    if (e.repeat) return;
+    if (e.code !== 'Space' && e.key !== ' ' && e.key !== 'Enter') return;
+    if (phase === 'matchOver' || phase === 'roundOver') return;
+    const active = document.activeElement;
+    if (active && active !== pad && (active.tagName === 'BUTTON' || active.tagName === 'INPUT' || active.tagName === 'A')) {
+      return;
+    }
+    e.preventDefault();
+    handleTap();
+  };
+  window.addEventListener('keydown', onKeyDown);
 
   drawPips();
   drawCane('smug');
 
-  return () => clearTimers();
+  return () => {
+    clearTimers();
+    window.removeEventListener('keydown', onKeyDown);
+  };
 }

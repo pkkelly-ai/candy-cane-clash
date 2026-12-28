@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Cane Royale" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
-  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -37,6 +37,7 @@
       </div>
 
       <div class="top-actions">
+        <span class="streak-pill" id="streak-pill" hidden aria-live="polite" title="Current win streak">🔥 0</span>
         <button type="button" class="icon-btn" id="btn-sound" aria-label="Toggle sound effects" aria-pressed="true" title="Sound On">
           <span id="sound-icon" aria-hidden="true">🔊</span>
         </button>
@@ -57,6 +58,7 @@
                   id="cane-name-input"
                   class="cane-name-input"
                   maxlength="24"
+                  enterkeyhint="done"
                   aria-label="Candy Cane Name"
                   placeholder="Name your cane..."
                 />
@@ -83,6 +85,7 @@
               <button type="button" class="cane-stage-btn" id="cane-poke-target" aria-label="Poke your candy cane">
                 <div class="cane-wrap" id="studio-cane-mount"></div>
               </button>
+              <div class="combo-pill" id="combo-pill" hidden aria-live="polite"></div>
               <div class="stage-pedestal" aria-hidden="true"></div>
               <div class="trick-bar" aria-label="Candy cane tricks">
                 <button type="button" class="trick-btn" data-trick="flip">🤸 Flip</button>
@@ -124,9 +127,9 @@
               <p class="rival-taunt" id="arcade-rival-taunt">"Pick any game, human. My stripes are undefeated."</p>
               <div class="difficulty-bar" role="group" aria-label="Difficulty level">
                 <span class="diff-label">Difficulty:</span>
-                <button type="button" class="diff-btn" data-diff="kid">🧸 Kid</button>
-                <button type="button" class="diff-btn is-selected" data-diff="normal">🍬 Normal</button>
-                <button type="button" class="diff-btn" data-diff="turbo">🌶️ Spicy</button>
+                <button type="button" class="diff-btn" data-diff="kid" aria-pressed="false">🧸 Kid</button>
+                <button type="button" class="diff-btn is-selected" data-diff="normal" aria-pressed="true">🍬 Normal</button>
+                <button type="button" class="diff-btn" data-diff="turbo" aria-pressed="false">🌶️ Spicy</button>
               </div>
             </div>
           </div>
@@ -189,7 +192,7 @@
 
     <!-- BOTTOM TAB BAR (Mobile-first thumb navigation) -->
     <nav class="bottom-nav" id="bottom-nav" aria-label="Main navigation">
-      <button type="button" class="nav-tab is-active" data-view="studio" id="nav-studio">
+      <button type="button" class="nav-tab is-active" data-view="studio" id="nav-studio" aria-current="page">
         <span class="nav-ico" aria-hidden="true">🎨</span>
         <span class="nav-txt">Dress Up</span>
       </button>

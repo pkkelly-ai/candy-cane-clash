@@ -1,6 +1,12 @@
 import { renderCaneSVG } from '../cane-svg.js';
 import { sfx } from '../sound.js';
 
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[c]));
+}
+
 export function mountSnowballGame({ mount, cane, difficulty, setMeta, onResult, onExit }) {
   mount.innerHTML = `
     <div class="arena-box snow-arena">
@@ -20,7 +26,7 @@ export function mountSnowballGame({ mount, cane, difficulty, setMeta, onResult, 
       </div>
 
       <div class="snow-controls-hint">
-        Drag your finger (or use ◀ ▶ keys) to dodge! Auto-snowballs fire while you move!
+        Drag your finger (or use ◀ ▶ keys) to dodge! Catch ☕ for Triple Shot &amp; 🧁 to Heal!
       </div>
     </div>
   `;
@@ -31,12 +37,23 @@ export function mountSnowballGame({ mount, cane, difficulty, setMeta, onResult, 
   const hpCaneEl = mount.querySelector('#hp-cane');
   const hpYouEl = mount.querySelector('#hp-you');
 
-  // Rasterize the dressed-up Candy Cane SVG into an Image for 60fps canvas boss!
-  const caneImg = new Image();
-  const svgStr = renderCaneSVG(cane, { mood: 'smug', animate: false });
-  const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
-  const svgUrl = URL.createObjectURL(svgBlob);
-  caneImg.src = svgUrl;
+  // Rasterize 3 expressive dressed-up Candy Cane SVG sprites for 60fps canvas boss
+  const spriteUrls = [];
+  function makeCaneSprite(mood) {
+    const img = new Image();
+    const svgStr = renderCaneSVG(cane, { mood, animate: false });
+    const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    spriteUrls.push(url);
+    img.src = url;
+    return img;
+  }
+
+  const caneSprites = {
+    smug: makeCaneSprite('smug'),
+    shocked: makeCaneSprite('shocked'),
+    angry: makeCaneSprite('angry'),
+  };
 
   const cfg = {
     kid: { caneHp: 12, youHp: 6, fireRate: 1.05, projSpeed: 195 },
@@ -50,6 +67,13 @@ export function mountSnowballGame({ mount, cane, difficulty, setMeta, onResult, 
   let destroyed = false;
   let ended = false;
 
+  const snowflakes = Array.from({ length: 34 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: 1.5 + Math.random() * 2.5,
+    s: 20 + Math.random() * 40,
+  }));
+
   const state = {
     caneHp: cfg.caneHp,
     youHp: cfg.youHp,
@@ -58,6 +82,7 @@ export function mountSnowballGame({ mount, cane, difficulty, setMeta, onResult, 
     caneHitFlash: 0,
     caneTaunt: 'Catch THIS!',
     tauntTimer: 2,
+    phase2Triggered: false,
     playerX: 180,
     targetX: 180,
     playerInvuln: 0,
@@ -65,16 +90,14 @@ export function mountSnowballGame({ mount, cane, difficulty, setMeta, onResult, 
     youShotCd: 0,
     caneShotCd: 0.8,
     powerCd: 6,
+    shakeTimer: 0,
+    shakeMag: 0,
     youBalls: [],
     caneBalls: [],
     powerups: [],
     particles: [],
-    snowflakes: Array.from({ length: 34 }, () => ({
-      x: Math.random(),
-      y: Math.random(),
-      r: 1.5 + Math.random() * 2.5,
-      s: 20 + Math.random() * 40,
-    })),
+    popups: [],
+    snowflakes,
     shields: [
       { rx: 0.22, hp: 5 },
       { rx: 0.5, hp: 5 },
@@ -82,6 +105,39 @@ export function mountSnowballGame({ mount, cane, difficulty, setMeta, onResult, 
     ],
     keys: { left: false, right: false },
   };
+
+  function resetMatch() {
+    ended = false;
+    state.caneHp = cfg.caneHp;
+    state.youHp = cfg.youHp;
+    state.caneX = W / 2;
+    state.caneVx = 135 * (Math.random() < 0.5 ? 1 : -1);
+    state.caneHitFlash = 0;
+    state.caneTaunt = 'Catch THIS!';
+    state.tauntTimer = 2;
+    state.phase2Triggered = false;
+    state.playerX = W / 2;
+    state.targetX = W / 2;
+    state.playerInvuln = 0;
+    state.tripleTimer = 0;
+    state.youShotCd = 0;
+    state.caneShotCd = 0.8;
+    state.powerCd = 5.5;
+    state.shakeTimer = 0;
+    state.shakeMag = 0;
+    state.youBalls.length = 0;
+    state.caneBalls.length = 0;
+    state.powerups.length = 0;
+    state.particles.length = 0;
+    state.popups.length = 0;
+    state.shields = [
+      { rx: 0.22, hp: 5 },
+      { rx: 0.5, hp: 5 },
+      { rx: 0.78, hp: 5 },
+    ];
+    lastTs = performance.now();
+    updateHud();
+  }
 
   function resize() {
     const rect = wrap.getBoundingClientRect();
@@ -97,6 +153,10 @@ export function mountSnowballGame({ mount, cane, difficulty, setMeta, onResult, 
   }
 
   resize();
+  state.playerX = W / 2;
+  state.targetX = W / 2;
+  state.caneX = W / 2;
+
   const ro = new ResizeObserver(resize);
   ro.observe(wrap);
 
@@ -106,25 +166,43 @@ export function mountSnowballGame({ mount, cane, difficulty, setMeta, onResult, 
   }
 
   let pointerActive = false;
+  let activePointerId = null;
   const onDown = (e) => {
     pointerActive = true;
+    activePointerId = e.pointerId;
+    try {
+      canvas.setPointerCapture?.(e.pointerId);
+    } catch {
+      // Ignore capture errors on synthetic events
+    }
     setPointer(e.clientX);
   };
   const onMove = (e) => {
     if (pointerActive || e.pointerType === 'mouse') setPointer(e.clientX);
   };
-  const onUp = () => { pointerActive = false; };
+  const onUp = (e) => {
+    if (activePointerId !== null && e?.pointerId === activePointerId) {
+      try {
+        canvas.releasePointerCapture?.(e.pointerId);
+      } catch {
+        // Ignore if already released
+      }
+      activePointerId = null;
+    }
+    pointerActive = false;
+  };
   const onKeyDown = (e) => {
-    if (e.key === 'ArrowLeft' || e.key === 'a') state.keys.left = true;
-    if (e.key === 'ArrowRight' || e.key === 'd') state.keys.right = true;
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') state.keys.left = true;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') state.keys.right = true;
   };
   const onKeyUp = (e) => {
-    if (e.key === 'ArrowLeft' || e.key === 'a') state.keys.left = false;
-    if (e.key === 'ArrowRight' || e.key === 'd') state.keys.right = false;
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') state.keys.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') state.keys.right = false;
   };
 
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('pointercancel', onUp);
   window.addEventListener('pointerup', onUp);
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
@@ -144,6 +222,22 @@ export function mountSnowballGame({ mount, cane, difficulty, setMeta, onResult, 
     }
   }
 
+  function addPopup(x, y, text, color = '#FFE135') {
+    state.popups.push({
+      x: Math.min(W - 44, Math.max(44, x)),
+      y,
+      text,
+      color,
+      life: 0.85,
+      maxLife: 0.85,
+    });
+  }
+
+  function triggerShake(duration, magnitude) {
+    state.shakeTimer = Math.max(state.shakeTimer, duration);
+    state.shakeMag = Math.max(state.shakeMag, magnitude);
+  }
+
   function updateHud() {
     hpCaneEl.style.width = `${Math.max(0, (state.caneHp / cfg.caneHp) * 100)}%`;
     hpYouEl.style.width = `${Math.max(0, (state.youHp / cfg.youHp) * 100)}%`;
@@ -156,16 +250,19 @@ export function mountSnowballGame({ mount, cane, difficulty, setMeta, onResult, 
     else sfx.loseTrombone();
     onResult({ game: 'snowball', outcome: won ? 'win' : 'lose' });
 
+    const safeName = esc(cane.name);
     const overlay = document.createElement('div');
     overlay.className = 'game-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
     overlay.innerHTML = `
       <div class="result-box">
         <div class="result-emoji">${won ? '⛄🏆' : '❄️😈'}</div>
         <h3>${won ? 'SNOWBALL CHAMPION!' : 'SNOWED UNDER!'}</h3>
         <p class="result-quote">${
           won
-            ? `"BRRR!! You buried ${cane.name} in a peppermint snowdrift!"`
-            : `"HAHA! ${cane.name} rules the Gingerbread Fortress!"`
+            ? `"BRRR!! You buried ${safeName} in a peppermint snowdrift!"`
+            : `"HAHA! ${safeName} rules the Gingerbread Fortress!"`
         }</p>
         <div class="result-actions">
           <button type="button" class="play-game-btn" id="snow-again">Play Again</button>
@@ -175,8 +272,9 @@ export function mountSnowballGame({ mount, cane, difficulty, setMeta, onResult, 
     `;
     mount.querySelector('.arena-box').appendChild(overlay);
     overlay.querySelector('#snow-again').addEventListener('click', () => {
-      cleanup();
-      mountSnowballGame({ mount, cane, difficulty, setMeta, onResult, onExit });
+      overlay.remove();
+      sfx.pop();
+      resetMatch();
     });
     overlay.querySelector('#snow-back').addEventListener('click', onExit);
   }
@@ -204,6 +302,10 @@ export function mountSnowballGame({ mount, cane, difficulty, setMeta, onResult, 
     if (state.caneHitFlash > 0) state.caneHitFlash -= dt;
     if (state.tripleTimer > 0) state.tripleTimer -= dt;
     if (state.tauntTimer > 0) state.tauntTimer -= dt;
+    if (state.shakeTimer > 0) {
+      state.shakeTimer = Math.max(0, state.shakeTimer - dt);
+      if (state.shakeTimer === 0) state.shakeMag = 0;
+    }
 
     // Cane boss movement
     const speedMult = rage ? 1.48 : 1;
@@ -229,28 +331,50 @@ export function mountSnowballGame({ mount, cane, difficulty, setMeta, onResult, 
       }
     }
 
-    // Cane attacks
+    // Cane attacks (Phase 2 Rage Mode occasionally fires a 3-way gumdrop spread!)
     state.caneShotCd -= dt;
     if (state.caneShotCd <= 0) {
       state.caneShotCd = cfg.fireRate * (rage ? 0.72 : 1) * (0.85 + Math.random() * 0.35);
-      const aimX = (state.playerX - state.caneX) * 0.35;
-      const isGumdrop = Math.random() < 0.38;
-      state.caneBalls.push({
-        x: state.caneX,
-        y: 96,
-        vx: Math.max(-130, Math.min(130, aimX)),
-        vy: cfg.projSpeed * (rage ? 1.15 : 1),
-        r: isGumdrop ? 13 : 10,
-        kind: isGumdrop ? 'gumdrop' : 'snow',
-        color: isGumdrop ? ['#FF4D8D', '#FFB703', '#7B4DFF'][Math.floor(Math.random() * 3)] : '#FFF',
-      });
+      const aimX = Math.max(-130, Math.min(130, (state.playerX - state.caneX) * 0.35));
+      const gumdropColors = ['#FF4D8D', '#FFB703', '#7B4DFF'];
+
+      if (rage && Math.random() < 0.4) {
+        [-105, 0, 105].forEach((spread, idx) => {
+          state.caneBalls.push({
+            x: state.caneX,
+            y: 96,
+            vx: Math.max(-185, Math.min(185, aimX * 0.65 + spread)),
+            vy: cfg.projSpeed * 1.12,
+            r: 12,
+            kind: 'gumdrop',
+            color: gumdropColors[idx % gumdropColors.length],
+          });
+        });
+      } else {
+        const isGumdrop = Math.random() < 0.38;
+        state.caneBalls.push({
+          x: state.caneX,
+          y: 96,
+          vx: aimX,
+          vy: cfg.projSpeed * (rage ? 1.15 : 1),
+          r: isGumdrop ? 13 : 10,
+          kind: isGumdrop ? 'gumdrop' : 'snow',
+          color: isGumdrop ? gumdropColors[Math.floor(Math.random() * gumdropColors.length)] : '#FFF',
+        });
+      }
     }
 
-    // Power-up drops (Hot Cocoa)
+    // Power-up drops (Hot Cocoa & Marshmallow Heal)
     state.powerCd -= dt;
     if (state.powerCd <= 0) {
-      state.powerCd = 7.5 + Math.random() * 3;
-      state.powerups.push({ x: 40 + Math.random() * (W - 80), y: 90, vy: 120 });
+      state.powerCd = 7 + Math.random() * 3;
+      const shouldHeal = state.youHp < cfg.youHp && Math.random() < 0.45;
+      state.powerups.push({
+        x: 40 + Math.random() * (W - 80),
+        y: 90,
+        vy: shouldHeal ? 116 : 122,
+        kind: shouldHeal ? 'heal' : 'triple',
+      });
     }
 
     const shieldY = H - 118;
@@ -268,12 +392,19 @@ export function mountSnowballGame({ mount, cane, difficulty, setMeta, onResult, 
       if (Math.hypot(b.x - state.caneX, b.y - 68) < 44) {
         state.youBalls.splice(i, 1);
         state.caneHp--;
-        state.caneHitFlash = 0.22;
+        state.caneHitFlash = 0.24;
         sfx.bonk();
         burst(b.x, b.y, '#FFFFFF', 10);
-        if (state.caneHp === Math.floor(cfg.caneHp * 0.5)) {
-          state.caneTaunt = 'NO MORE MR. MINTY!';
-          state.tauntTimer = 2.2;
+        triggerShake(0.11, 3.2);
+        addPopup(b.x, b.y - 8, Math.random() < 0.5 ? 'BONK!' : 'POW!', '#FFE135');
+
+        if (!state.phase2Triggered && state.caneHp > 0 && state.caneHp <= cfg.caneHp * 0.5) {
+          state.phase2Triggered = true;
+          state.caneTaunt = 'PHASE 2: SUGAR STORM!';
+          state.tauntTimer = 2.6;
+          triggerShake(0.24, 5.5);
+          addPopup(W / 2, 134, 'SUGAR STORM!', '#FF4D8D');
+          sfx.squawk();
         } else if (Math.random() < 0.35) {
           state.caneTaunt = ['HEY!!', 'COLD!!', 'MY HAT!!', 'BONK?!'][Math.floor(Math.random() * 4)];
           state.tauntTimer = 1.1;
@@ -297,12 +428,13 @@ export function mountSnowballGame({ mount, cane, difficulty, setMeta, onResult, 
         continue;
       }
 
-      // Check Gingerbread Shields
+      // Check Gingerbread Shields (hitbox matches crumbling visual width)
       let hitShield = false;
       for (const s of state.shields) {
         if (s.hp <= 0) continue;
         const sx = s.rx * W;
-        if (Math.abs(b.x - sx) < 30 && Math.abs(b.y - shieldY) < 16) {
+        const halfW = (24 + s.hp * 6) / 2;
+        if (Math.abs(b.x - sx) < halfW && Math.abs(b.y - shieldY) < 16) {
           s.hp--;
           burst(b.x, b.y, '#C68642', 8);
           sfx.pop();
@@ -322,6 +454,8 @@ export function mountSnowballGame({ mount, cane, difficulty, setMeta, onResult, 
         state.playerInvuln = 0.85;
         sfx.foul();
         burst(state.playerX, H - 42, '#FF4D8D', 14);
+        triggerShake(0.22, 6.5);
+        addPopup(state.playerX, H - 68, 'BONK!', '#FF4D8D');
         updateHud();
         if (state.youHp <= 0) {
           endMatch(false);
@@ -336,22 +470,42 @@ export function mountSnowballGame({ mount, cane, difficulty, setMeta, onResult, 
       p.y += p.vy * dt;
       if (Math.hypot(p.x - state.playerX, p.y - (H - 42)) < 32) {
         state.powerups.splice(i, 1);
-        state.tripleTimer = 5.5;
         sfx.powerup();
-        burst(state.playerX, H - 42, '#FFB703', 14);
+        if (p.kind === 'heal') {
+          if (state.youHp < cfg.youHp) {
+            state.youHp = Math.min(cfg.youHp, state.youHp + 1);
+            burst(state.playerX, H - 42, '#18B89A', 16);
+            addPopup(state.playerX, H - 68, '+1 HP!', '#48F5C2');
+          } else {
+            state.tripleTimer = Math.max(state.tripleTimer, 4);
+            burst(state.playerX, H - 42, '#FFB703', 14);
+            addPopup(state.playerX, H - 68, 'TRIPLE!', '#FFE135');
+          }
+        } else {
+          state.tripleTimer = 5.5;
+          burst(state.playerX, H - 42, '#FFB703', 14);
+          addPopup(state.playerX, H - 68, 'TRIPLE!', '#FFE135');
+        }
         updateHud();
       } else if (p.y > H + 20) {
         state.powerups.splice(i, 1);
       }
     }
 
-    // Particles & Snow
+    // Particles, Popups & Snow
     for (let i = state.particles.length - 1; i >= 0; i--) {
       const p = state.particles[i];
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.life -= dt;
       if (p.life <= 0) state.particles.splice(i, 1);
+    }
+
+    for (let i = state.popups.length - 1; i >= 0; i--) {
+      const pop = state.popups[i];
+      pop.y -= 42 * dt;
+      pop.life -= dt;
+      if (pop.life <= 0) state.popups.splice(i, 1);
     }
 
     for (const f of state.snowflakes) {
@@ -362,6 +516,13 @@ export function mountSnowballGame({ mount, cane, difficulty, setMeta, onResult, 
 
   function draw() {
     ctx.clearRect(0, 0, W, H);
+    ctx.save();
+
+    if (state.shakeTimer > 0 && state.shakeMag > 0) {
+      const dx = (Math.random() - 0.5) * state.shakeMag * 2;
+      const dy = (Math.random() - 0.5) * state.shakeMag * 2;
+      ctx.translate(dx, dy);
+    }
 
     // Snowflakes
     ctx.fillStyle = 'rgba(255,255,255,0.65)';
@@ -380,15 +541,21 @@ export function mountSnowballGame({ mount, cane, difficulty, setMeta, onResult, 
     ctx.fill();
     ctx.stroke();
 
-    // Dressed-up Candy Cane Boss
+    // Dressed-up Candy Cane Boss (smug / shocked on hit / angry in Phase 2)
+    const activeSprite = state.caneHitFlash > 0
+      ? caneSprites.shocked
+      : state.caneHp <= cfg.caneHp * 0.5
+        ? caneSprites.angry
+        : caneSprites.smug;
+
     ctx.save();
     ctx.translate(state.caneX, 58);
     if (state.caneHitFlash > 0) {
       ctx.rotate(Math.sin(performance.now() * 0.08) * 0.25);
       ctx.scale(1.12, 0.88);
     }
-    if (caneImg.complete && caneImg.naturalWidth) {
-      ctx.drawImage(caneImg, -46, -54, 92, 108);
+    if (activeSprite.complete && activeSprite.naturalWidth) {
+      ctx.drawImage(activeSprite, -46, -54, 92, 108);
     }
     ctx.restore();
 
@@ -398,7 +565,7 @@ export function mountSnowballGame({ mount, cane, difficulty, setMeta, onResult, 
       ctx.font = '700 13px Fredoka, sans-serif';
       const tw = ctx.measureText(state.caneTaunt).width + 18;
       const bx = Math.min(W - tw - 8, Math.max(8, state.caneX - tw / 2));
-      ctx.fillStyle = '#FFF';
+      ctx.fillStyle = state.caneTaunt.includes('PHASE 2') ? '#FFE135' : '#FFF';
       ctx.strokeStyle = '#2A1116';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
@@ -433,11 +600,11 @@ export function mountSnowballGame({ mount, cane, difficulty, setMeta, onResult, 
       ctx.stroke();
     }
 
-    // Powerups (Hot Cocoa!)
+    // Powerups (Hot Cocoa & Marshmallow Heal)
     ctx.font = '24px sans-serif';
     ctx.textAlign = 'center';
     for (const p of state.powerups) {
-      ctx.fillText('☕', p.x, p.y + 8);
+      ctx.fillText(p.kind === 'heal' ? '🧁' : '☕', p.x, p.y + 8);
     }
 
     // Player Snowballs
@@ -496,6 +663,22 @@ export function mountSnowballGame({ mount, cane, difficulty, setMeta, onResult, 
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+
+    // Floating Comic Hit Text
+    ctx.textAlign = 'center';
+    ctx.font = '700 18px Fredoka, sans-serif';
+    ctx.lineJoin = 'round';
+    for (const pop of state.popups) {
+      ctx.globalAlpha = Math.min(1, pop.life / (pop.maxLife * 0.45));
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#2A1116';
+      ctx.strokeText(pop.text, pop.x, pop.y);
+      ctx.fillStyle = pop.color;
+      ctx.fillText(pop.text, pop.x, pop.y);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
   }
 
   function cleanup() {
@@ -504,10 +687,11 @@ export function mountSnowballGame({ mount, cane, difficulty, setMeta, onResult, 
     ro.disconnect();
     canvas.removeEventListener('pointerdown', onDown);
     canvas.removeEventListener('pointermove', onMove);
+    canvas.removeEventListener('pointercancel', onUp);
     window.removeEventListener('pointerup', onUp);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
-    URL.revokeObjectURL(svgUrl);
+    spriteUrls.forEach((url) => URL.revokeObjectURL(url));
   }
 
   updateHud();

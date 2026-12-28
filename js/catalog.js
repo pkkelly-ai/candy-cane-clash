@@ -5,6 +5,7 @@ export const CATEGORIES = [
   { id: 'outfit', label: 'Outfit', icon: '🦸' },
   { id: 'prop', label: 'Prop', icon: '🎸' },
   { id: 'shoes', label: 'Shoes', icon: '👟' },
+  { id: 'stage', label: 'Stage', icon: '🌍' },
 ];
 
 export const CATALOG = {
@@ -68,6 +69,14 @@ export const CATALOG = {
     { id: 'rockets', name: 'Rocket Boots', icon: '🔥', quip: 'Three, two, one... SUGAR BLAST!' },
     { id: 'none', name: 'Classic Tip', icon: '🍭', quip: 'Balanced on one peppermint point!' },
   ],
+  stage: [
+    { id: 'candyshop', name: 'Candy Shop', icon: '🍭', bg: '#FFF4E0', accent: '#E6263F', quip: 'Welcome to the sweetest stage on Earth!' },
+    { id: 'space', name: 'Cosmic Space', icon: '🚀', bg: '#13163A', accent: '#4CE0FF', quip: 'Zero gravity! Zero chance you beat me!' },
+    { id: 'disco', name: 'Disco Floor', icon: '🪩', bg: '#2C0E4F', accent: '#FF4D8D', quip: 'Cue the peppermint funk beat!' },
+    { id: 'rooftop', name: 'Snowy Roof', icon: '❄️', bg: '#1D3B68', accent: '#9BE2FF', quip: 'Chilly up here, good thing I am cool!' },
+    { id: 'volcano', name: 'Sugar Lava', icon: '🌋', bg: '#3B1218', accent: '#FF8A1E', quip: 'Watch out! Caramel lava is spicy!' },
+    { id: 'palace', name: 'Royal Hall', icon: '🏰', bg: '#3A183D', accent: '#FFB703', quip: 'Roll out the red licorice carpet!' },
+  ],
 };
 
 const NAME_FIRST = [
@@ -120,6 +129,7 @@ export function defaultCane(slotIndex = 0) {
       outfit: 'cape',
       prop: 'hammer',
       shoes: 'sneakers',
+      stage: 'candyshop',
     },
     {
       name: 'DJ Frostbyte',
@@ -129,6 +139,7 @@ export function defaultCane(slotIndex = 0) {
       outfit: 'jetpack',
       prop: 'guitar',
       shoes: 'skates',
+      stage: 'disco',
     },
     {
       name: 'Captain Gumdrop',
@@ -138,6 +149,7 @@ export function defaultCane(slotIndex = 0) {
       outfit: 'scarf',
       prop: 'chicken',
       shoes: 'boots',
+      stage: 'space',
     },
     {
       name: 'Princess Fizzbang',
@@ -147,9 +159,13 @@ export function defaultCane(slotIndex = 0) {
       outfit: 'tutu',
       prop: 'wand',
       shoes: 'bunny',
+      stage: 'palace',
     },
   ];
-  return { ...presets[slotIndex % presets.length] };
+  const idx = Number.isInteger(slotIndex)
+    ? ((slotIndex % presets.length) + presets.length) % presets.length
+    : 0;
+  return { ...presets[idx] };
 }
 
 export function randomCane(keepName = false, currentName = '') {
@@ -165,7 +181,112 @@ export function randomCane(keepName = false, currentName = '') {
     outfit: pick('outfit'),
     prop: pick('prop'),
     shoes: pick('shoes'),
+    stage: pick('stage'),
   };
+}
+
+export function escapeHtml(str) {
+  return String(str ?? '').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  }[ch]));
+}
+
+export function sanitizeCane(raw, slotIndex = 0) {
+  const base = defaultCane(slotIndex);
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const result = { ...base };
+
+  for (const { id: cat } of CATEGORIES) {
+    const val = src[cat];
+    if (typeof val === 'string' && CATALOG[cat]?.some((item) => item.id === val)) {
+      result[cat] = val;
+    }
+  }
+
+  const trimmedName = typeof src.name === 'string'
+    ? src.name.trim().slice(0, 24).trim()
+    : '';
+  result.name = trimmedName || base.name;
+
+  return result;
+}
+
+const COMBOS = [
+  {
+    id: 'space-explorer',
+    title: 'Space Explorer',
+    icon: '🚀',
+    quip: 'COMBO UNLOCKED! Ground control to Major Peppermint!',
+    match: (c) => c.hat === 'astro' && (c.outfit === 'jetpack' || c.shoes === 'rockets' || c.flavor === 'galaxy' || c.stage === 'space'),
+  },
+  {
+    id: 'disco-rockstar',
+    title: 'Disco Rockstar',
+    icon: '🎸',
+    quip: 'COMBO UNLOCKED! Turn the candy amps up to eleven!',
+    match: (c) => (c.face === 'shades' || c.flavor === 'rainbow' || c.stage === 'disco') && c.prop === 'guitar',
+  },
+  {
+    id: 'royal-majesty',
+    title: 'Royal Majesty',
+    icon: '👑',
+    quip: 'COMBO UNLOCKED! All hail the Supreme Sugar Monarch!',
+    match: (c) => c.hat === 'crown' && (c.outfit === 'cape' || c.stage === 'palace'),
+  },
+  {
+    id: 'pirate-captain',
+    title: 'Pirate Captain',
+    icon: '🏴‍☠️',
+    quip: 'COMBO UNLOCKED! Ahoy! Sailing the Seven Caramel Seas!',
+    match: (c) => c.hat === 'pirate' && c.prop === 'sword',
+  },
+  {
+    id: 'peppermint-wizard',
+    title: 'Peppermint Wizard',
+    icon: '🧙',
+    quip: 'COMBO UNLOCKED! Level 99 Grand Master of Sweet Sorcery!',
+    match: (c) => c.hat === 'wizard' && c.prop === 'wand',
+  },
+  {
+    id: 'cozy-chaos',
+    title: 'Cozy Chaos',
+    icon: '🧶',
+    quip: 'COMBO UNLOCKED! Too comfy to lose, too chaotic to nap!',
+    match: (c) => c.shoes === 'bunny' && c.outfit === 'sweater',
+  },
+  {
+    id: 'duck-commander',
+    title: 'Duck Commander',
+    icon: '🦆',
+    quip: 'COMBO UNLOCKED! Quack squad deployed with maximum silliness!',
+    match: (c) => c.hat === 'duck' && (c.prop === 'plunger' || c.prop === 'chicken'),
+  },
+  {
+    id: 'sugar-sheriff',
+    title: 'Sugar Sheriff',
+    icon: '🤠',
+    quip: 'COMBO UNLOCKED! Fastest candy hook in the Wild West!',
+    match: (c) => c.hat === 'cowboy' && c.shoes === 'boots',
+  },
+];
+
+export function detectCombo(cane) {
+  if (!cane || typeof cane !== 'object') return null;
+  for (const combo of COMBOS) {
+    if (combo.match(cane)) {
+      return {
+        id: combo.id,
+        title: combo.title,
+        icon: combo.icon,
+        quip: combo.quip,
+      };
+    }
+  }
+  return null;
 }
 
 export function findItem(category, id) {

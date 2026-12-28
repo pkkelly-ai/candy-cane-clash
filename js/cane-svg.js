@@ -4,7 +4,7 @@ let uidCounter = 0;
 
 /**
  * Generates an expressive, richly illustrated, living SVG of the user's dressed-up Candy Cane.
- * @param {object} cane - { flavor, hat, face, outfit, prop, shoes, name }
+ * @param {object} cane - { flavor, hat, face, outfit, prop, shoes, stage, name }
  * @param {object} opts - { mood: 'happy'|'smug'|'shocked'|'dizzy'|'angry'|'celebrate'|'thinking', animate: true }
  */
 export function renderCaneSVG(cane, opts = {}) {
@@ -41,12 +41,9 @@ export function renderCaneSVG(cane, opts = {}) {
   <!-- Ground shadow -->
   <ellipse cx="144" cy="306" rx="52" ry="11" fill="rgba(42,17,22,0.16)"/>
 
-  <!-- Back layer (Cape / Jetpack / Dino spikes) -->
+  <!-- Back layer (Dino spikes / Cape / Jetpack) -->
+  ${cane.hat === 'dino' ? buildDinoSpikes(cane.outfit) : ''}
   ${backOutfit}
-  ${cane.hat === 'dino' ? buildDinoSpikes() : ''}
-
-  <!-- Shoes & Legs -->
-  ${shoesLayer}
 
   <!-- Left Arm (behind or side) -->
   ${armsLayer.left}
@@ -71,6 +68,9 @@ export function renderCaneSVG(cane, opts = {}) {
       <path d="M 110 74 L 112 80 L 118 82 L 112 84 L 110 90 L 108 84 L 102 82 L 108 80 Z"/>
     </g>
   ` : ''}
+
+  <!-- Shoes & Legs (rendered in front of cane bottom so shoes never get clipped) -->
+  ${shoesLayer}
 
   <!-- Front Outfit -->
   ${frontOutfit}
@@ -137,13 +137,16 @@ function buildBackOutfit(outfit) {
   return '';
 }
 
-function buildDinoSpikes() {
+function buildDinoSpikes(outfit) {
+  const hideLower = outfit === 'cape' || outfit === 'jetpack';
   return `
     <g fill="#22C55E" stroke="#2A1116" stroke-width="5" stroke-linejoin="round">
       <path d="M 172 104 L 200 94 L 178 124 Z"/>
       <path d="M 174 136 L 202 134 L 176 158 Z"/>
-      <path d="M 174 174 L 200 176 L 174 198 Z"/>
-      <path d="M 174 210 L 198 214 L 174 234 Z"/>
+      ${hideLower ? '' : `
+        <path d="M 174 174 L 200 176 L 174 198 Z"/>
+        <path d="M 174 210 L 198 214 L 174 234 Z"/>
+      `}
     </g>`;
 }
 
@@ -225,68 +228,80 @@ function buildShoes(shoes) {
   if (shoes === 'sneakers') {
     return `
       <g class="foot-left">
-        <path d="M 134 276 L 130 296" stroke="#2A1116" stroke-width="8" stroke-linecap="round"/>
-        <path d="M 104 298 C 104 286 122 282 138 286 L 140 304 L 106 304 Z" fill="#E6263F" stroke="#2A1116" stroke-width="5" stroke-linejoin="round"/>
-        <path d="M 106 300 L 140 300" stroke="#FFF" stroke-width="5" stroke-linecap="round"/>
+        <path d="M 134 282 L 130 296" stroke="#2A1116" stroke-width="8" stroke-linecap="round"/>
+        <path d="M 102 301 C 102 288 120 284 140 288 L 142 307 L 104 307 Z" fill="#E6263F" stroke="#2A1116" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M 104 303 L 142 303" stroke="#FFF" stroke-width="5" stroke-linecap="round"/>
+        <path d="M 118 290 L 126 293" stroke="#FFF" stroke-width="3" stroke-linecap="round"/>
       </g>
       <g class="foot-right">
-        <path d="M 162 276 L 166 296" stroke="#2A1116" stroke-width="8" stroke-linecap="round"/>
-        <path d="M 156 286 C 172 282 190 286 190 298 L 188 304 L 154 304 Z" fill="#E6263F" stroke="#2A1116" stroke-width="5" stroke-linejoin="round"/>
-        <path d="M 154 300 L 188 300" stroke="#FFF" stroke-width="5" stroke-linecap="round"/>
+        <path d="M 162 282 L 166 296" stroke="#2A1116" stroke-width="8" stroke-linecap="round"/>
+        <path d="M 154 288 C 174 284 192 288 192 301 L 190 307 L 152 307 Z" fill="#E6263F" stroke="#2A1116" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M 152 303 L 190 303" stroke="#FFF" stroke-width="5" stroke-linecap="round"/>
+        <path d="M 176 290 L 168 293" stroke="#FFF" stroke-width="3" stroke-linecap="round"/>
       </g>`;
   }
 
   if (shoes === 'skates') {
     return `
       <g class="foot-left">
-        <path d="M 134 274 L 130 290" stroke="#2A1116" stroke-width="8" stroke-linecap="round"/>
-        <path d="M 108 292 C 108 280 124 278 138 280 L 138 296 L 108 296 Z" fill="#FF4D8D" stroke="#2A1116" stroke-width="4.5" stroke-linejoin="round"/>
-        <circle cx="114" cy="303" r="6" fill="#FFB703" stroke="#2A1116" stroke-width="3.5"/>
-        <circle cx="132" cy="303" r="6" fill="#18B89A" stroke="#2A1116" stroke-width="3.5"/>
+        <path d="M 134 282 L 130 292" stroke="#2A1116" stroke-width="8" stroke-linecap="round"/>
+        <path d="M 106 294 C 106 283 122 281 139 283 L 139 298 L 106 298 Z" fill="#FF4D8D" stroke="#2A1116" stroke-width="4.5" stroke-linejoin="round"/>
+        <circle cx="113" cy="304" r="6" fill="#FFB703" stroke="#2A1116" stroke-width="3.5"/>
+        <circle cx="132" cy="304" r="6" fill="#18B89A" stroke="#2A1116" stroke-width="3.5"/>
       </g>
       <g class="foot-right">
-        <path d="M 162 274 L 166 290" stroke="#2A1116" stroke-width="8" stroke-linecap="round"/>
-        <path d="M 156 280 C 170 278 186 280 186 292 L 186 296 L 156 296 Z" fill="#FF4D8D" stroke="#2A1116" stroke-width="4.5" stroke-linejoin="round"/>
-        <circle cx="162" cy="303" r="6" fill="#18B89A" stroke="#2A1116" stroke-width="3.5"/>
-        <circle cx="180" cy="303" r="6" fill="#FFB703" stroke="#2A1116" stroke-width="3.5"/>
+        <path d="M 162 282 L 166 292" stroke="#2A1116" stroke-width="8" stroke-linecap="round"/>
+        <path d="M 155 283 C 172 281 188 283 188 294 L 188 298 L 155 298 Z" fill="#FF4D8D" stroke="#2A1116" stroke-width="4.5" stroke-linejoin="round"/>
+        <circle cx="162" cy="304" r="6" fill="#18B89A" stroke="#2A1116" stroke-width="3.5"/>
+        <circle cx="181" cy="304" r="6" fill="#FFB703" stroke="#2A1116" stroke-width="3.5"/>
       </g>`;
   }
 
   if (shoes === 'bunny') {
     return `
       <g class="foot-left">
-        <ellipse cx="122" cy="296" rx="20" ry="12" fill="#FFF" stroke="#2A1116" stroke-width="5"/>
-        <ellipse cx="108" cy="284" rx="5" ry="11" transform="rotate(-24 108 284)" fill="#FFC8DD" stroke="#2A1116" stroke-width="4"/>
-        <circle cx="110" cy="294" r="2.5" fill="#2A1116"/>
+        <ellipse cx="122" cy="297" rx="21" ry="12" fill="#FFF" stroke="#2A1116" stroke-width="5"/>
+        <ellipse cx="108" cy="285" rx="5" ry="11" transform="rotate(-24 108 285)" fill="#FFC8DD" stroke="#2A1116" stroke-width="4"/>
+        <circle cx="110" cy="295" r="2.5" fill="#2A1116"/>
+        <circle cx="105" cy="298" r="2.2" fill="#FF5FA2"/>
       </g>
       <g class="foot-right">
-        <ellipse cx="174" cy="296" rx="20" ry="12" fill="#FFF" stroke="#2A1116" stroke-width="5"/>
-        <ellipse cx="188" cy="284" rx="5" ry="11" transform="rotate(24 188 284)" fill="#FFC8DD" stroke="#2A1116" stroke-width="4"/>
-        <circle cx="186" cy="294" r="2.5" fill="#2A1116"/>
+        <ellipse cx="174" cy="297" rx="21" ry="12" fill="#FFF" stroke="#2A1116" stroke-width="5"/>
+        <ellipse cx="188" cy="285" rx="5" ry="11" transform="rotate(24 188 285)" fill="#FFC8DD" stroke="#2A1116" stroke-width="4"/>
+        <circle cx="186" cy="295" r="2.5" fill="#2A1116"/>
+        <circle cx="191" cy="298" r="2.2" fill="#FF5FA2"/>
       </g>`;
   }
 
   if (shoes === 'boots') {
     return `
       <g class="foot-left">
-        <path d="M 122 272 L 140 272 L 140 304 L 104 304 L 104 294 L 122 288 Z" fill="#9C5221" stroke="#2A1116" stroke-width="5" stroke-linejoin="round"/>
-        <circle cx="143" cy="298" r="4" fill="#FFB703" stroke="#2A1116" stroke-width="2.5"/>
+        <path d="M 122 280 L 141 280 L 141 307 L 102 307 L 102 296 L 122 290 Z" fill="#9C5221" stroke="#2A1116" stroke-width="5" stroke-linejoin="round"/>
+        <circle cx="144" cy="300" r="4" fill="#FFB703" stroke="#2A1116" stroke-width="2.5"/>
       </g>
       <g class="foot-right">
-        <path d="M 156 272 L 174 272 L 174 288 L 192 294 L 192 304 L 156 304 Z" fill="#9C5221" stroke="#2A1116" stroke-width="5" stroke-linejoin="round"/>
-        <circle cx="153" cy="298" r="4" fill="#FFB703" stroke="#2A1116" stroke-width="2.5"/>
+        <path d="M 155 280 L 174 280 L 174 290 L 194 296 L 194 307 L 155 307 Z" fill="#9C5221" stroke="#2A1116" stroke-width="5" stroke-linejoin="round"/>
+        <circle cx="152" cy="300" r="4" fill="#FFB703" stroke="#2A1116" stroke-width="2.5"/>
       </g>`;
   }
 
   if (shoes === 'rockets') {
     return `
       <g class="foot-left">
-        <rect x="114" y="276" width="24" height="22" rx="8" fill="#2B8CFF" stroke="#2A1116" stroke-width="5"/>
-        <path class="jet-flame" d="M 118 298 Q 126 322 134 298 Z" fill="#FF6B00" stroke="#2A1116" stroke-width="3.5"/>
+        <g class="boot-flame-l">
+          <path d="M 118 298 Q 126 322 134 298 Z" fill="#FF6B00" stroke="#2A1116" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M 122 298 Q 126 313 130 298 Z" fill="#FFE63B"/>
+        </g>
+        <rect x="114" y="278" width="24" height="20" rx="7" fill="#2B8CFF" stroke="#2A1116" stroke-width="5"/>
+        <rect x="118" y="284" width="16" height="5" rx="2.5" fill="#9BE2FF"/>
       </g>
       <g class="foot-right">
-        <rect x="158" y="276" width="24" height="22" rx="8" fill="#2B8CFF" stroke="#2A1116" stroke-width="5"/>
-        <path class="jet-flame" d="M 162 298 Q 170 322 178 298 Z" fill="#FF6B00" stroke="#2A1116" stroke-width="3.5"/>
+        <g class="boot-flame-r">
+          <path d="M 162 298 Q 170 322 178 298 Z" fill="#FF6B00" stroke="#2A1116" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M 166 298 Q 170 313 174 298 Z" fill="#FFE63B"/>
+        </g>
+        <rect x="158" y="278" width="24" height="20" rx="7" fill="#2B8CFF" stroke="#2A1116" stroke-width="5"/>
+        <rect x="162" y="284" width="16" height="5" rx="2.5" fill="#9BE2FF"/>
       </g>`;
   }
   return '';
@@ -296,9 +311,9 @@ function buildArms(prop, mood) {
   const celebrate = mood === 'celebrate';
   const left = `
     <g class="arm-left">
-      <path d="${celebrate ? 'M 122 186 Q 90 162 80 132' : 'M 122 186 Q 90 198 84 176'}"
+      <path d="${celebrate ? 'M 122 186 Q 74 206 28 154' : 'M 122 186 Q 88 206 64 192'}"
         fill="none" stroke="#2A1116" stroke-width="10" stroke-linecap="round"/>
-      <circle cx="${celebrate ? 80 : 84}" cy="${celebrate ? 132 : 176}" r="11" fill="#FFFDF8" stroke="#2A1116" stroke-width="5"/>
+      <circle cx="${celebrate ? 28 : 64}" cy="${celebrate ? 154 : 192}" r="11" fill="#FFFDF8" stroke="#2A1116" stroke-width="5"/>
     </g>`;
 
   const handX = celebrate ? 216 : 212;
@@ -336,7 +351,7 @@ function buildProp(prop, x, y) {
   }
   if (prop === 'guitar') {
     return `
-      <g transform="translate(${x - 10}, ${y - 6}) rotate(-26)">
+      <g transform="translate(${x + 4}, ${y + 4}) rotate(18)">
         <rect x="-5" y="-68" width="10" height="60" rx="3" fill="#2A1116"/>
         <path d="M -16 -68 L 16 -68 L 10 -84 L -10 -84 Z" fill="#E6263F" stroke="#2A1116" stroke-width="4"/>
         <path d="M -28 -6 L 28 -18 L 18 28 L -18 22 Z" fill="#E6263F" stroke="#2A1116" stroke-width="5" stroke-linejoin="round"/>
@@ -404,11 +419,11 @@ function buildFace(face, mood, uid) {
       <g>
         <rect x="116" y="128" width="64" height="24" rx="11" fill="#1E293B" stroke="#2A1116" stroke-width="4.5"/>
         <rect x="122" y="135" width="52" height="10" rx="5" fill="#FF2E63"/>
-        <circle cx="158" cy="140" r="4" fill="#FFF"/>
+        <circle class="laser-scan" cx="148" cy="140" r="4.5" fill="#FFF"/>
       </g>`;
   } else if (face === 'hearts') {
     eyes = `
-      <g fill="#FF3B7A" stroke="#2A1116" stroke-width="3.5" stroke-linejoin="round">
+      <g class="heart-pulse" fill="#FF3B7A" stroke="#2A1116" stroke-width="3.5" stroke-linejoin="round">
         <path d="M 134 152 C 122 144 120 132 128 130 C 132 129 134 134 134 134 C 134 134 136 129 140 130 C 148 132 146 144 134 152 Z"/>
         <path d="M 162 152 C 150 144 148 132 156 130 C 160 129 162 134 162 134 C 162 134 164 129 168 130 C 176 132 174 144 162 152 Z"/>
       </g>`;
@@ -417,10 +432,16 @@ function buildFace(face, mood, uid) {
       <g>
         <circle cx="134" cy="142" r="14" fill="#FFF" stroke="#2A1116" stroke-width="4"/>
         <circle cx="162" cy="142" r="14" fill="#FFF" stroke="#2A1116" stroke-width="4"/>
-        <circle cx="134" cy="142" r="8" fill="none" stroke="#7B4DFF" stroke-width="3"/>
-        <circle cx="134" cy="142" r="3" fill="#2A1116"/>
-        <circle cx="162" cy="142" r="8" fill="none" stroke="#FF4D8D" stroke-width="3"/>
-        <circle cx="162" cy="142" r="3" fill="#2A1116"/>
+        <g class="hypno-spin-l">
+          <path d="M 134 142 a 1.25 1.25 0 0 1 2.5 0 a 2.5 2.5 0 0 1 -5 0 a 3.75 3.75 0 0 1 7.5 0 a 5 5 0 0 1 -10 0 a 6.25 6.25 0 0 1 12.5 0 a 7.5 7.5 0 0 1 -15 0 a 8.75 8.75 0 0 1 17.5 0"
+            fill="none" stroke="#7B4DFF" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="134" cy="142" r="2.2" fill="#2A1116"/>
+        </g>
+        <g class="hypno-spin-r">
+          <path d="M 162 142 a 1.25 1.25 0 0 1 2.5 0 a 2.5 2.5 0 0 1 -5 0 a 3.75 3.75 0 0 1 7.5 0 a 5 5 0 0 1 -10 0 a 6.25 6.25 0 0 1 12.5 0 a 7.5 7.5 0 0 1 -15 0 a 8.75 8.75 0 0 1 17.5 0"
+            fill="none" stroke="#FF4D8D" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="162" cy="142" r="2.2" fill="#2A1116"/>
+        </g>
       </g>`;
   } else if (face === 'kawaii') {
     eyes = `
@@ -437,9 +458,13 @@ function buildFace(face, mood, uid) {
       <g class="eye-blink">
         <circle cx="134" cy="140" r="11" fill="#FFF" stroke="#2A1116" stroke-width="4"/>
         <circle cx="136" cy="140" r="4.5" fill="#2A1116"/>
-        <circle cx="162" cy="140" r="13" fill="rgba(160,235,255,0.6)" stroke="#FFB703" stroke-width="4.5"/>
+        <circle cx="162" cy="140" r="11" fill="#FFF" stroke="#2A1116" stroke-width="3.5"/>
         <circle cx="162" cy="140" r="4.5" fill="#2A1116"/>
-        <path d="M 174 146 Q 182 162 174 176" fill="none" stroke="#FFB703" stroke-width="3"/>
+      </g>
+      <g>
+        <circle cx="162" cy="140" r="13.5" fill="rgba(160,235,255,0.42)" stroke="#FFB703" stroke-width="4.5"/>
+        <path d="M 155 133 Q 159 129 165 131" fill="none" stroke="rgba(255,255,255,0.8)" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M 174 146 Q 182 162 174 176" fill="none" stroke="#FFB703" stroke-width="3" stroke-linecap="round"/>
       </g>
       <path d="M 148 158 C 138 150 124 156 118 164 C 128 168 140 166 148 162 C 156 166 168 168 178 164 C 172 156 158 150 148 158 Z"
         fill="#4A2511" stroke="#2A1116" stroke-width="3.5" stroke-linejoin="round"/>`;
@@ -475,7 +500,21 @@ function buildFace(face, mood, uid) {
 
   // Mouth reacts to mood
   let mouth = '';
-  if (face !== 'mustache') {
+  if (face === 'mustache') {
+    if (mood === 'shocked') {
+      mouth = `<ellipse cx="148" cy="173" rx="6.5" ry="6" fill="#2A1116"/><ellipse cx="148" cy="175" rx="3.5" ry="2.2" fill="#FF4D8D"/>`;
+    } else if (mood === 'angry') {
+      mouth = `<path d="M 139 176 Q 148 169 157 176" fill="none" stroke="#2A1116" stroke-width="4.5" stroke-linecap="round"/>`;
+    } else if (mood === 'celebrate') {
+      mouth = `<path d="M 136 169 Q 148 183 160 169 Z" fill="#2A1116" stroke="#2A1116" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="148" cy="175" rx="5.5" ry="2.8" fill="#FF4D8D"/>`;
+    } else if (mood === 'thinking') {
+      mouth = `<path d="M 140 173 Q 148 170 156 174" fill="none" stroke="#2A1116" stroke-width="4" stroke-linecap="round"/>`;
+    } else if (mood === 'smug') {
+      mouth = `<path d="M 139 172 Q 150 177 159 170" fill="none" stroke="#2A1116" stroke-width="4" stroke-linecap="round"/>`;
+    } else {
+      mouth = `<path d="M 138 170 Q 148 178 158 170" fill="none" stroke="#2A1116" stroke-width="4.5" stroke-linecap="round"/>`;
+    }
+  } else {
     if (mood === 'shocked') {
       mouth = `<ellipse cx="148" cy="168" rx="9" ry="12" fill="#2A1116"/><ellipse cx="148" cy="173" rx="5" ry="4" fill="#FF4D8D"/>`;
     } else if (mood === 'angry' || face === 'grumpy') {
@@ -491,7 +530,7 @@ function buildFace(face, mood, uid) {
     }
   }
 
-  return `<g id="${uid}-face">${cheeks}${eyes}${mouth}</g>`;
+  return `<g id="${uid}-face">${cheeks}${mouth}${eyes}</g>`;
 }
 
 function buildHat(hat, uid) {
@@ -516,8 +555,8 @@ function buildHat(hat, uid) {
         <line x1="0" y1="-22" x2="0" y2="-34" stroke="#2A1116" stroke-width="5"/>
       </g>
       <g class="propeller-spin">
-        <ellipse cx="112" cy="26" rx="28" ry="6" fill="#18B89A" stroke="#2A1116" stroke-width="4"/>
-        <circle cx="112" cy="26" r="5" fill="#FFB703" stroke="#2A1116" stroke-width="3.5"/>
+        <ellipse cx="107" cy="26" rx="28" ry="6" fill="#18B89A" stroke="#2A1116" stroke-width="4"/>
+        <circle cx="107" cy="26" r="5" fill="#FFB703" stroke="#2A1116" stroke-width="3.5"/>
       </g>`;
   }
   if (hat === 'wizard') {
@@ -564,20 +603,28 @@ function buildHat(hat, uid) {
   }
   if (hat === 'duck') {
     return `
-      <g transform="translate(112, 56) rotate(-6)">
-        <ellipse cx="0" cy="-6" rx="26" ry="18" fill="#FFE135" stroke="#2A1116" stroke-width="5"/>
-        <circle cx="-12" cy="-24" r="15" fill="#FFE135" stroke="#2A1116" stroke-width="5"/>
-        <path d="M -24 -24 L -38 -19 L -24 -15 Z" fill="#FF6B00" stroke="#2A1116" stroke-width="4" stroke-linejoin="round"/>
-        <circle cx="-16" cy="-27" r="3" fill="#2A1116"/>
-        <path d="M -4 -8 Q 10 -12 16 -2" fill="none" stroke="#F59F00" stroke-width="4" stroke-linecap="round"/>
+      <g class="duck-bob">
+        <g transform="translate(112, 56) rotate(-6)">
+          <ellipse cx="0" cy="-6" rx="26" ry="18" fill="#FFE135" stroke="#2A1116" stroke-width="5"/>
+          <circle cx="-12" cy="-24" r="15" fill="#FFE135" stroke="#2A1116" stroke-width="5"/>
+          <path d="M -24 -24 L -38 -19 L -24 -15 Z" fill="#FF6B00" stroke="#2A1116" stroke-width="4" stroke-linejoin="round"/>
+          <circle cx="-16" cy="-27" r="3" fill="#2A1116"/>
+          <path d="M -4 -8 Q 10 -12 16 -2" fill="none" stroke="#F59F00" stroke-width="4" stroke-linecap="round"/>
+        </g>
       </g>`;
   }
   if (hat === 'astro') {
     return `
       <g id="${uid}-astro">
-        <circle cx="146" cy="146" r="46" fill="rgba(166, 232, 255, 0.34)" stroke="#FFFDF8" stroke-width="7"/>
-        <circle cx="146" cy="146" r="49" fill="none" stroke="#2A1116" stroke-width="5"/>
-        <path d="M 118 120 Q 128 106 146 106" fill="none" stroke="rgba(255,255,255,0.8)" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="148" cy="140" r="50" fill="rgba(166, 232, 255, 0.28)" stroke="#FFFDF8" stroke-width="6.5"/>
+        <circle cx="148" cy="140" r="52.5" fill="none" stroke="#2A1116" stroke-width="4.5"/>
+        <path d="M 114 116 Q 124 98 148 96" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="5.5" stroke-linecap="round"/>
+        <circle cx="109" cy="126" r="3" fill="rgba(255,255,255,0.85)"/>
+        <path d="M 112 176 Q 148 188 184 176 L 181 190 Q 148 201 115 190 Z" fill="#CBD5E1" stroke="#2A1116" stroke-width="4.5" stroke-linejoin="round"/>
+        <path d="M 119 181 Q 148 190 177 181" fill="none" stroke="#F8FAFC" stroke-width="3.5" stroke-linecap="round"/>
+        <circle cx="127" cy="186" r="3" fill="#4CE0FF" stroke="#2A1116" stroke-width="2"/>
+        <circle cx="148" cy="190" r="3.5" fill="#FFB703" stroke="#2A1116" stroke-width="2"/>
+        <circle cx="169" cy="186" r="3" fill="#FF4D8D" stroke="#2A1116" stroke-width="2"/>
       </g>`;
   }
   return '';
